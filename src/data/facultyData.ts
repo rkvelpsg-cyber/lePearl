@@ -160,4 +160,39 @@ export const facultyProfiles: FacultyProfile[] = [
     ],
     experience: "7+ Years",
   },
+  {
+    id: 4,
+    name: "Mr Mohit Singh Lodhi",
+    title: "Faculty-General Studies",
+    designation:
+      "Faculty-General Studies | UGC NET-JRF | UPSC Civil Services Mentor",
+    image: "/MohitSinghLodhi.jpeg",
+    shortBio:
+      "Faculty of General Studies with UGC NET-JRF and UPSC Civil Services Prelims qualifications",
+    fullBio:
+      "Mohit Singh has qualified UGC NET-JRF twice and has cleared the UPSC Civil Services Prelims. He has taught General Studies to UPSC aspirants and has mentored more than 500 students for competitive exams. His teaching follows the syllabus closely, uses previous-year questions, and keeps explanations simple. He also prepares study notes and daily practice questions based on the latest exam pattern.",
+    qualifications: [
+      "UGC NET-JRF Qualified (twice)",
+      "Cleared UPSC Civil Services Prelims",
+    ],
+    expertise: [
+      "General Studies",
+      "UPSC Civil Services Preparation",
+      "Competitive Exam Mentoring",
+      "Study Notes Preparation",
+      "Daily Practice Questions",
+    ],
+    subjects: [
+      "General Studies",
+      "UPSC Civil Services Preparation",
+      "Previous-Year Question Practice",
+    ],
+    achievements: [
+      "Qualified UGC NET-JRF twice",
+      "Cleared UPSC Civil Services Prelims",
+      "Mentored more than 500 students for competitive exams",
+      "Prepares study notes and daily practice questions based on the latest exam pattern",
+    ],
+    experience: "3+ Years",
+  },
 ];
