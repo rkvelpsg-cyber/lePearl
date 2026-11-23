@@ -111,6 +111,12 @@ function AchieversSection({
 export default function AchieversPage() {
   const netAchievers = [
     {
+      id: 18,
+      name: "Ms Neha Tyagi",
+      examName: "NTA-NET Jun 2026",
+      imageUrl: "/NehaTyagi.jpeg",
+    },
+    {
       id: 1,
       name: "Nidhi Shukla",
       examName: "NTA-NET Dec 2025",

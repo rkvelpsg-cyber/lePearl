@@ -152,6 +152,7 @@ export function Header() {
               <DrawerLink href="/courses-gic" label="GIC" />
               <DrawerLink href="/courses-ltgrade" label="LT Grade" />
               <DrawerLink href="/courses-pgt" label="PGT TGT" />
+              <DrawerLink href="/courses-vidwan" label="Vidwan Batch" />
             </DrawerSubSection>
             <DrawerSubSection label="Interview Preparation">
               <DrawerLink
@@ -414,6 +415,7 @@ function DesktopHeader() {
                     { label: "GIC", href: "/courses-gic" },
                     { label: "LT Grade", href: "/courses-ltgrade" },
                     { label: "PGT TGT", href: "/courses-pgt" },
+                    { label: "Vidwan Batch", href: "/courses-vidwan" },
                   ],
                 },
                 {
