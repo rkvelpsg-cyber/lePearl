@@ -89,6 +89,7 @@ Configure one of these email options in your environment before using the form:
 GMAIL_USER=your-gmail-address
 GMAIL_APP_PASSWORD=your-gmail-app-password
 REGISTRATION_EMAIL_FROM=optional-from-address
+REGISTRATION_ADMIN_EMAIL=admin@lepearleducation.com
 ```
 
 Or use a generic SMTP server:
@@ -99,9 +100,12 @@ SMTP_PORT=587
 SMTP_USER=your-smtp-username
 SMTP_PASS=your-smtp-password
 REGISTRATION_EMAIL_FROM=optional-from-address
+REGISTRATION_ADMIN_EMAIL=admin@lepearleducation.com
 ```
 
-Registration submissions are sent to `lepearledu@gmail.com`.
+Admin registration notifications are sent to `REGISTRATION_ADMIN_EMAIL`
+(defaults to `admin@lepearleducation.com`). Paid enrollments also send a
+confirmation to the student's email address.
 
 ## Faculty registration notification setup
 

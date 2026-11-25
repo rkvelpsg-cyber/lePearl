@@ -22,6 +22,7 @@ const recipientEmail =
   process.env.REGISTRATION_ADMIN_EMAIL ?? "admin@lepearleducation.com";
 
 type RegistrationMode = "paid" | "free";
+type EmailDeliveryStatus = "accepted" | "not_configured" | "failed";
 
 type RegistrationRequestBody = Partial<StudentRegistrationPayload> & {
   mode?: RegistrationMode;
@@ -1333,12 +1334,19 @@ export async function POST(req: NextRequest) {
     }
 
     // SECONDARY: Try to send email (best-effort, don't fail if this doesn't work).
-    // Emails are sent regardless of accountSetupFailed so both admin and student
-    // are always notified when a Razorpay payment completes, even if account
-    // provisioning encountered an issue. The admin email is flagged so the team
-    // can manually provision the account when needed.
+    // Attempt both emails regardless of accountSetupFailed so the admin can
+    // manually provision the account when needed.
+    const emailDelivery: {
+      admin: EmailDeliveryStatus;
+      student: EmailDeliveryStatus;
+    } = {
+      admin: "not_configured",
+      student: "not_configured",
+    };
     const transporter = getTransporter();
     if (transporter) {
+      emailDelivery.admin = "failed";
+      emailDelivery.student = "failed";
       try {
         const emailContent = buildModeAwareAdminEmail(payload, body, mode);
         const adminSubject = accountSetupFailed
@@ -1367,7 +1375,7 @@ export async function POST(req: NextRequest) {
         // Admin email — independent try so a failure here does NOT
         // prevent the student confirmation email from being sent.
         try {
-          await transporter.sendMail({
+          const adminEmailResult = await transporter.sendMail({
             from: `LePearl Education <${fromAddress}>`,
             to: recipientEmail,
             replyTo: payload.email,
@@ -1375,6 +1383,13 @@ export async function POST(req: NextRequest) {
             text: emailContent.text + adminSetupNote,
             html: adminHtmlNote + emailContent.html,
           });
+          if (adminEmailResult.accepted.length > 0) {
+            emailDelivery.admin = "accepted";
+          } else {
+            throw new Error(
+              "Email provider did not accept the admin notification.",
+            );
+          }
         } catch (adminEmailErr) {
           console.error(
             "[student-registration] Admin email send failed (non-critical):",
@@ -1387,13 +1402,20 @@ export async function POST(req: NextRequest) {
         // Student confirmation email — sent independently of the admin email.
         if (isValidEmail(payload.email)) {
           try {
-            await transporter.sendMail({
+            const studentEmailResult = await transporter.sendMail({
               from: `LePearl Education <${fromAddress}>`,
               to: payload.email,
               subject: studentEmail.subject,
               text: studentEmail.text,
               html: studentEmail.html,
             });
+            if (studentEmailResult.accepted.length > 0) {
+              emailDelivery.student = "accepted";
+            } else {
+              throw new Error(
+                "Email provider did not accept the student confirmation.",
+              );
+            }
           } catch (studentEmailErr) {
             console.error(
               "[student-registration] Student email send failed (non-critical):",
@@ -1411,6 +1433,10 @@ export async function POST(req: NextRequest) {
       } finally {
         transporter.close();
       }
+    } else {
+      console.error(
+        "[student-registration] Email transport is not configured; registration emails were not sent.",
+      );
     }
 
     if (accountSetupFailed) {
@@ -1471,13 +1497,36 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const allEmailsAccepted =
+      emailDelivery.admin === "accepted" &&
+      emailDelivery.student === "accepted";
+    const emailDeliveryNotice = allEmailsAccepted
+      ? "Confirmation emails were accepted by the email provider; check your inbox and Spam/Junk folder."
+      : emailDelivery.admin === "not_configured" ||
+          emailDelivery.student === "not_configured"
+        ? "Email delivery is not configured, so one or more confirmation emails were not sent."
+        : "The email provider did not accept one or more confirmation emails.";
+    const pendingPaymentMessage = [
+      "Registration submitted in pending verification mode. Our team will confirm payment and activate your login credentials.",
+      emailDeliveryNotice,
+      allEmailsAccepted
+        ? ""
+        : "Do not pay again; contact LePearl support for help.",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const paidRegistrationMessage = isRazorpayPayment
+      ? allEmailsAccepted
+        ? `Payment successful. Paid registration completed. ${emailDeliveryNotice}`
+        : `Payment successful. Paid registration completed. ${emailDeliveryNotice} Do not pay again; contact LePearl support for help.`
+      : pendingPaymentMessage;
+
     return NextResponse.json({
       message:
         mode === "paid"
-          ? isRazorpayPayment
-            ? "Payment successful. Paid registration completed. Confirmation email sent to student and admin."
-            : "Registration submitted in pending verification mode. Our team will confirm payment and activate your login credentials."
+          ? paidRegistrationMessage
           : "Free registration submitted successfully. You can now access PYQs and demo resources.",
+      ...(mode === "paid" ? { emailDelivery } : {}),
     });
   } catch (error) {
     console.error("Student registration submission failed", error);

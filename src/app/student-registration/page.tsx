@@ -1468,6 +1468,10 @@ function StudentRegistrationContent() {
       const result = (await response.json()) as {
         message?: string;
         error?: string;
+        emailDelivery?: {
+          admin: "accepted" | "not_configured" | "failed";
+          student: "accepted" | "not_configured" | "failed";
+        };
       };
 
       if (!response.ok) {
@@ -1487,7 +1491,9 @@ function StudentRegistrationContent() {
 
       if (!useUpiQrPayment) {
         setPaidSuccessPopupMessage(
-          "Your payment was completed successfully. Please check your email ID for your username and password. If you do not see the email, please check your Spam/Junk folder.",
+          result.emailDelivery?.student === "accepted"
+            ? "Your payment was completed successfully. Check your email, including Spam/Junk, for your enrollment details. If it does not arrive, contact LePearl support; do not make another payment."
+            : "Your payment and registration were completed, but the confirmation email could not be sent. Contact LePearl support for your enrollment details; do not make another payment.",
         );
         setShowPaidSuccessPopup(true);
       }

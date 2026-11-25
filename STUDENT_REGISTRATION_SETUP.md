@@ -7,7 +7,7 @@ The student registration form (`/student-registration`) now stores submissions t
 ## Key Features
 
 - ✅ **Supabase storage** — All registrations are persisted automatically
-- ✅ **Email notifications** (optional) — If configured, admissions team gets notified
+- ✅ **Email notifications** — Paid enrolments report whether the student and admin emails were accepted by the configured mail provider
 - ✅ **Graceful degradation** — Registration succeeds even if email fails or is unconfigured
 - ✅ **Course selection** — 13 courses available (NET, MPPSC, UPHESC, interviews, etc.)
 - ✅ **Form validation** — Name, qualification, course, phone, email
@@ -37,7 +37,7 @@ This creates the `student_registrations` table with:
 - `created_at` (timestamp)
 - `status` (defaults to 'pending')
 
-### 2. (Optional) Configure Email Notifications
+### 2. Configure Email Notifications
 
 To receive email notifications when students register, add one of these to your `.env.local`:
 
@@ -47,6 +47,7 @@ To receive email notifications when students register, add one of these to your 
 GMAIL_USER=your-gmail@gmail.com
 GMAIL_APP_PASSWORD=your-16-character-app-password
 REGISTRATION_EMAIL_FROM=your-email@lepearl.com
+REGISTRATION_ADMIN_EMAIL=admin@lepearleducation.com
 ```
 
 Get your Gmail app password:
@@ -64,7 +65,16 @@ SMTP_PORT=587
 SMTP_USER=your-smtp-user
 SMTP_PASS=your-smtp-password
 REGISTRATION_EMAIL_FROM=noreply@lepearl.com
+REGISTRATION_ADMIN_EMAIL=admin@lepearleducation.com
 ```
+
+For production paid enrolments, configure one mail provider in the deployment
+environment. Without it, payment and registration still complete, but neither
+notification can be sent. The API response reports `accepted`,
+`not_configured`, or `failed` separately for the admin and student. `accepted`
+means the mail provider accepted the message; it does not guarantee inbox
+delivery. Ask the student to check Spam/Junk, and do not ask them to pay again
+if a notification fails.
 
 ## How It Works
 
@@ -73,9 +83,13 @@ REGISTRATION_EMAIL_FROM=noreply@lepearl.com
 3. **PRIMARY**: Data is stored in Supabase `student_registrations` table
    - If this fails → error displayed to user
    - If this succeeds → registration is complete
-4. **SECONDARY**: Email is sent to `lepearledu@gmail.com` (if configured)
-   - If email fails → logged as warning, but user still sees success
-   - If email succeeds → admissions team notified
+4. **SECONDARY**: When configured, email is sent to the admin and (for paid
+   enrolment) to the student
+   - If email is not configured or sending fails → the registration remains
+     complete, the failure is logged, and paid enrolment returns per-recipient
+     email status with support guidance
+   - If the mail provider accepts the messages → paid enrolment reports that
+     status and advises checking Spam/Junk if mail is not visible
 
 ## Accessing Registrations
 
@@ -87,7 +101,9 @@ REGISTRATION_EMAIL_FROM=noreply@lepearl.com
 
 ### Viewing Emails
 
-When email is configured, each submission triggers an email to `lepearledu@gmail.com` with:
+When email is configured, admin notifications go to `REGISTRATION_ADMIN_EMAIL`
+(defaults to `admin@lepearleducation.com`). Paid enrolments also send the student
+their registration and payment details. Admin notifications include:
 
 - Student name, qualification, selected course
 - Contact number and email
@@ -107,11 +123,15 @@ When email is configured, each submission triggers an email to `lepearledu@gmail
 - Check browser console for fetch errors
 - Check server logs for exceptions
 
-**Issue**: Email not received
+**Issue**: Paid enrolment email not received
 
-- Email is optional — registration still succeeds
-- If desired, configure GMAIL_USER and GMAIL_APP_PASSWORD
-- Check server logs for email send errors (they're logged as warnings)
+- Check the API response's `emailDelivery` statuses and server logs for
+  `[student-registration]` mail errors
+- Confirm `GMAIL_USER` and `GMAIL_APP_PASSWORD` (or all SMTP settings) are set
+  in the production deployment environment, not only in `.env.local`
+- Check Spam/Junk and verify the configured sender account can send mail
+- Do not repeat payment; use the registration record to provide enrollment
+  details manually if delivery failed
 
 ## Form Link
 
