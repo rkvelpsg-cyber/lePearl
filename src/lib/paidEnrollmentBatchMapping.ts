@@ -22,6 +22,11 @@ export const paidEnrollmentBatchMappings: PaidEnrollmentBatchMapping[] = [
     facultyName: "Dr Prem Shankar Pandey",
   },
   {
+    courseName: "Vidwan Batch",
+    batchName: "courses-vidwan",
+    facultyName: "Dr Prem Shankar Pandey",
+  },
+  {
     courseName: "NET Paper 1",
     batchName: "NET-PAPER--Sadhana-A",
     facultyName: "Ms. Sadhana",
@@ -56,7 +61,7 @@ export const paidEnrollmentBatchMappings: PaidEnrollmentBatchMapping[] = [
   {
     courseName: "PGT + TGT",
     batchName: "PGT-TGT-Sadhana-A",
-    facultyName: "Ms. Sadhana",
+    facultyName: "Dr Prem Shankar Pandey",
   },
   {
     courseName: "Interview Preparation - Assistant Professor",

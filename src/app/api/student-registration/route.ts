@@ -45,6 +45,7 @@ type RegistrationRequestBody = Partial<StudentRegistrationPayload> & {
   discountAmount?: number;
   booksFee?: number;
   finalPayable?: number;
+  vidwanFeeLabel?: string;
   researchAssistanceFeeLabel?: string;
   communicationSkillsFeeLabel?: string;
   upgdcFeeLabel?: string;
@@ -56,6 +57,13 @@ type RegistrationRequestBody = Partial<StudentRegistrationPayload> & {
 
 function isValidEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function isRazorpayPaymentMode(paymentMode?: string) {
+  return (
+    !paymentMode ||
+    sanitizeRegistrationValue(paymentMode).toLowerCase() === "razorpay"
+  );
 }
 
 function isValidPhone(value: string) {
@@ -380,8 +388,9 @@ function buildModeAwareAdminEmail(
       `Registration No: ${body.registrationNo ?? "N/A"}`,
       `User ID / Username: ${body.username ?? "N/A"}`,
       `Temporary Password: ${body.password ?? "N/A"}`,
-      `Selected Fee Plan: ${body.researchAssistanceFeeLabel ?? body.communicationSkillsFeeLabel ?? body.upgdcFeeLabel ?? body.gicFeeLabel ?? body.ltGradeFeeLabel ?? body.interviewPrepFeeLabel ?? (body.paymentTenure === "full" ? "Full Payment – Rs. " + (body.finalPayable ?? 0) : body.paymentTenure === "instalment" ? "Instalment – Rs. " + (body.finalPayable ?? 0) : "N/A")}`,
+      `Selected Fee Plan: ${body.vidwanFeeLabel ?? body.researchAssistanceFeeLabel ?? body.communicationSkillsFeeLabel ?? body.upgdcFeeLabel ?? body.gicFeeLabel ?? body.ltGradeFeeLabel ?? body.interviewPrepFeeLabel ?? (body.paymentTenure === "full" ? "Full Payment – Rs. " + (body.finalPayable ?? 0) : body.paymentTenure === "instalment" ? "Instalment – Rs. " + (body.finalPayable ?? 0) : "N/A")}`,
       `Payment Tenure: ${body.paymentTenure ?? "N/A"}`,
+      `Payment Status: ${isRazorpayPaymentMode(body.paymentMode) ? "Verified" : "Pending verification"}`,
       `Accepted Terms: ${body.acceptedTerms ? "Yes" : "No"}`,
       `Accepted Privacy: ${body.acceptedPrivacy ? "Yes" : "No"}`,
       `Accepted Refund: ${body.acceptedRefund ? "Yes" : "No"}`,
@@ -419,25 +428,32 @@ function buildStudentPaidPaymentEmail(
   payload: StudentRegistrationPayload,
   body: RegistrationRequestBody,
 ) {
+  const paymentVerified = isRazorpayPaymentMode(body.paymentMode);
+  const paymentStatusMessage = paymentVerified
+    ? "Your Razorpay payment has been verified and your paid enrolment request is received."
+    : "Your paid enrolment request has been received and is pending payment verification. Our team will verify your payment before activating access.";
+  const paymentAmountLabel = paymentVerified ? "Amount Paid" : "Amount Submitted";
   const paymentAt = new Intl.DateTimeFormat("en-IN", {
     dateStyle: "full",
     timeStyle: "short",
     timeZone: "Asia/Kolkata",
   }).format(new Date());
 
-  const subject = "LePearl Payment Receipt - Paid Enrolment Confirmed";
+  const subject = paymentVerified
+    ? "LePearl Payment Receipt - Paid Enrolment Confirmed"
+    : "LePearl Paid Enrolment - Payment Verification Pending";
   const text = [
     `Dear ${payload.fullName},`,
     "",
-    "Your secure payment has been verified and your paid enrolment request is received.",
+    paymentStatusMessage,
     "",
     `Course: ${payload.course}`,
     `Registration No: ${body.registrationNo ?? "N/A"}`,
     `User ID / Username: ${body.username ?? "N/A"}`,
     `Temporary Password: ${body.password ?? "N/A"}`,
-    `Selected Fee Plan: ${body.researchAssistanceFeeLabel ?? body.communicationSkillsFeeLabel ?? body.upgdcFeeLabel ?? body.gicFeeLabel ?? body.ltGradeFeeLabel ?? body.interviewPrepFeeLabel ?? (body.paymentTenure === "full" ? "Full Payment – Rs. " + (body.finalPayable ?? 0) : body.paymentTenure === "instalment" ? "Instalment – Rs. " + (body.finalPayable ?? 0) : "N/A")}`,
+    `Selected Fee Plan: ${body.vidwanFeeLabel ?? body.researchAssistanceFeeLabel ?? body.communicationSkillsFeeLabel ?? body.upgdcFeeLabel ?? body.gicFeeLabel ?? body.ltGradeFeeLabel ?? body.interviewPrepFeeLabel ?? (body.paymentTenure === "full" ? "Full Payment – Rs. " + (body.finalPayable ?? 0) : body.paymentTenure === "instalment" ? "Instalment – Rs. " + (body.finalPayable ?? 0) : "N/A")}`,
     `Payment Tenure: ${body.paymentTenure ?? "N/A"}`,
-    `Amount Paid: Rs. ${body.paymentAmount ?? body.finalPayable ?? 0}`,
+    `${paymentAmountLabel}: Rs. ${body.paymentAmount ?? body.finalPayable ?? 0}`,
     `Payment Mode: ${body.paymentMode ?? "razorpay"}`,
     `Transaction ID: ${body.razorpayPaymentId ?? "N/A"}`,
     `Order ID: ${body.razorpayOrderId ?? "N/A"}`,
@@ -452,16 +468,16 @@ function buildStudentPaidPaymentEmail(
   const html = `
     <div style="font-family:Arial,sans-serif;line-height:1.6;color:#1f2937;max-width:680px;margin:0 auto;">
       <p>Dear ${payload.fullName},</p>
-      <p>Your secure payment has been verified and your paid enrolment request is received.</p>
+      <p>${paymentStatusMessage}</p>
       <table style="width:100%;border-collapse:collapse;margin:24px 0;">
         <tbody>
           <tr><td style="padding:10px 14px;border:1px solid #e5e7eb;background:#f8fafc;font-weight:600;">Course</td><td style="padding:10px 14px;border:1px solid #e5e7eb;">${payload.course}</td></tr>
           <tr><td style="padding:10px 14px;border:1px solid #e5e7eb;background:#f8fafc;font-weight:600;">Registration No</td><td style="padding:10px 14px;border:1px solid #e5e7eb;">${body.registrationNo ?? "N/A"}</td></tr>
           <tr><td style="padding:10px 14px;border:1px solid #e5e7eb;background:#f8fafc;font-weight:600;">User ID / Username</td><td style="padding:10px 14px;border:1px solid #e5e7eb;">${body.username ?? "N/A"}</td></tr>
           <tr><td style="padding:10px 14px;border:1px solid #e5e7eb;background:#f8fafc;font-weight:600;">Temporary Password</td><td style="padding:10px 14px;border:1px solid #e5e7eb;">${body.password ?? "N/A"}</td></tr>
-          <tr><td style="padding:10px 14px;border:1px solid #e5e7eb;background:#f8fafc;font-weight:600;">Selected Fee Plan</td><td style="padding:10px 14px;border:1px solid #e5e7eb;">${body.researchAssistanceFeeLabel ?? body.communicationSkillsFeeLabel ?? body.upgdcFeeLabel ?? body.gicFeeLabel ?? body.ltGradeFeeLabel ?? body.interviewPrepFeeLabel ?? (body.paymentTenure === "full" ? "Full Payment – Rs. " + (body.finalPayable ?? 0) : body.paymentTenure === "instalment" ? "Instalment – Rs. " + (body.finalPayable ?? 0) : "N/A")}</td></tr>
+          <tr><td style="padding:10px 14px;border:1px solid #e5e7eb;background:#f8fafc;font-weight:600;">Selected Fee Plan</td><td style="padding:10px 14px;border:1px solid #e5e7eb;">${body.vidwanFeeLabel ?? body.researchAssistanceFeeLabel ?? body.communicationSkillsFeeLabel ?? body.upgdcFeeLabel ?? body.gicFeeLabel ?? body.ltGradeFeeLabel ?? body.interviewPrepFeeLabel ?? (body.paymentTenure === "full" ? "Full Payment – Rs. " + (body.finalPayable ?? 0) : body.paymentTenure === "instalment" ? "Instalment – Rs. " + (body.finalPayable ?? 0) : "N/A")}</td></tr>
           <tr><td style="padding:10px 14px;border:1px solid #e5e7eb;background:#f8fafc;font-weight:600;">Payment Tenure</td><td style="padding:10px 14px;border:1px solid #e5e7eb;">${body.paymentTenure ?? "N/A"}</td></tr>
-          <tr><td style="padding:10px 14px;border:1px solid #e5e7eb;background:#f8fafc;font-weight:600;">Amount Paid</td><td style="padding:10px 14px;border:1px solid #e5e7eb;">Rs. ${body.paymentAmount ?? body.finalPayable ?? 0}</td></tr>
+          <tr><td style="padding:10px 14px;border:1px solid #e5e7eb;background:#f8fafc;font-weight:600;">${paymentAmountLabel}</td><td style="padding:10px 14px;border:1px solid #e5e7eb;">Rs. ${body.paymentAmount ?? body.finalPayable ?? 0}</td></tr>
           <tr><td style="padding:10px 14px;border:1px solid #e5e7eb;background:#f8fafc;font-weight:600;">Payment Mode</td><td style="padding:10px 14px;border:1px solid #e5e7eb;">${body.paymentMode ?? "razorpay"}</td></tr>
           <tr><td style="padding:10px 14px;border:1px solid #e5e7eb;background:#f8fafc;font-weight:600;">Transaction ID</td><td style="padding:10px 14px;border:1px solid #e5e7eb;">${body.razorpayPaymentId ?? "N/A"}</td></tr>
           <tr><td style="padding:10px 14px;border:1px solid #e5e7eb;background:#f8fafc;font-weight:600;">Order ID</td><td style="padding:10px 14px;border:1px solid #e5e7eb;">${body.razorpayOrderId ?? "N/A"}</td></tr>
@@ -1129,7 +1145,8 @@ export async function POST(req: NextRequest) {
         selected_fee_label:
           mode === "paid"
             ? sanitizeRegistrationValue(
-                body.researchAssistanceFeeLabel ??
+                body.vidwanFeeLabel ??
+                  body.researchAssistanceFeeLabel ??
                   body.communicationSkillsFeeLabel ??
                   body.upgdcFeeLabel ??
                   body.gicFeeLabel ??
@@ -1220,7 +1237,8 @@ export async function POST(req: NextRequest) {
                     selected_fee_label:
                       mode === "paid"
                         ? sanitizeRegistrationValue(
-                            body.researchAssistanceFeeLabel ??
+                            body.vidwanFeeLabel ??
+                              body.researchAssistanceFeeLabel ??
                               body.upgdcFeeLabel ??
                               body.gicFeeLabel ??
                               "",
@@ -1520,12 +1538,21 @@ export async function POST(req: NextRequest) {
         ? `Payment successful. Paid registration completed. ${emailDeliveryNotice}`
         : `Payment successful. Paid registration completed. ${emailDeliveryNotice} Do not pay again; contact LePearl support for help.`
       : pendingPaymentMessage;
+    const freeRegistrationMessage = [
+      "Free registration submitted successfully. You can now access PYQs and demo resources.",
+      emailDeliveryNotice,
+      allEmailsAccepted
+        ? ""
+        : "Contact LePearl support if you need help with your registration.",
+    ]
+      .filter(Boolean)
+      .join(" ");
 
     return NextResponse.json({
       message:
         mode === "paid"
           ? paidRegistrationMessage
-          : "Free registration submitted successfully. You can now access PYQs and demo resources.",
+          : freeRegistrationMessage,
       ...(mode === "paid" ? { emailDelivery } : {}),
     });
   } catch (error) {

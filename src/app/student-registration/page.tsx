@@ -16,10 +16,15 @@ import {
 import {
   coursePaymentPlans,
   defaultPaidRegistrationCourseFee,
+  freeRegistrationCourses,
   isValidStudentRegistrationCourse,
+  isVidwanPackageId,
   paidRegistrationCourseFees,
   StudentRegistrationPayload,
   studentRegistrationCourses,
+  vidwanPackages,
+  vidwanPaymentOptions,
+  VidwanPackageId,
 } from "@/lib/studentRegistration";
 import { markFreeResourceAccess } from "@/lib/freeResourceAccess";
 
@@ -85,6 +90,7 @@ type PaidEnrollmentFormState = {
   whatsapp: string;
   course: StudentRegistrationPayload["course"];
   researchAssistanceFeeType: ResearchAssistanceFeeOptionId;
+  vidwanFeeOption: VidwanPackageId;
   upgdcFeeOption: UPGDCFeeOptionId;
   gicFeeOption: GICFeeOptionId;
   ltGradeFeeOption: LTGradeFeeOptionId;
@@ -141,6 +147,7 @@ const initialPaidForm = (): PaidEnrollmentFormState => ({
     studentRegistrationCourses[0] ??
     ("" as StudentRegistrationPayload["course"]),
   researchAssistanceFeeType: "research-paper",
+  vidwanFeeOption: "foundation",
   upgdcFeeOption: "combined-full",
   gicFeeOption: "prelims-only",
   ltGradeFeeOption: "prelims-full",
@@ -245,6 +252,8 @@ function getCourseBackHref(
       return "/courses-pgt";
     case "UP GDC":
       return "/courses-upgdc";
+    case "Vidwan Batch":
+      return "/courses-vidwan";
     case "NET Paper 1":
       return "/courses-net-paper1";
     case "NET Paper 2 (English)":
@@ -723,6 +732,8 @@ function StudentRegistrationContent() {
     useState<InterviewPrepFeeOptionId>("full-preparation");
   const [modalResearchFeeChoice, setModalResearchFeeChoice] =
     useState<ResearchAssistanceFeeOptionId>("research-paper");
+  const [modalVidwanFeeChoice, setModalVidwanFeeChoice] =
+    useState<VidwanPackageId>("foundation");
   const [modalInstalmentIndex, setModalInstalmentIndex] = useState<number>(0);
   const safePaidFormData: PaidEnrollmentFormState = {
     ...initialPaidForm(),
@@ -735,6 +746,7 @@ function StudentRegistrationContent() {
 
   const isResearchAssistanceCourse =
     safePaidFormData.course === "Research Assistance";
+  const isVidwanCourse = safePaidFormData.course === "Vidwan Batch";
   const isUPGDCCourse = safePaidFormData.course === "UP GDC";
   const isGICCourse = safePaidFormData.course === "GIC";
   const isLTGradeCourse = safePaidFormData.course === "LT Grade";
@@ -751,6 +763,19 @@ function StudentRegistrationContent() {
     : interviewPrepFeeOptions;
   const selectedResearchAssistanceFee = researchAssistanceFeeOptions.find(
     (option) => option.id === safePaidFormData.researchAssistanceFeeType,
+  );
+  const selectedVidwanFee = vidwanPackages.find(
+    (option) => option.id === safePaidFormData.vidwanFeeOption,
+  );
+  const selectedVidwanPaymentLabel = `${selectedVidwanFee?.title ?? "Vidwan Batch"} - ${
+    safePaidFormData.paymentTenure === "instalment"
+      ? "1st Instalment"
+      : "Full Payment"
+  }`;
+  const selectedVidwanPaymentOption = vidwanPaymentOptions.find(
+    (option) =>
+      option.packageId === modalVidwanFeeChoice &&
+      option.paymentTenure === modalPlanChoice,
   );
   const selectedUPGDCFee = upgdcFeeOptions.find(
     (option) => option.id === safePaidFormData.upgdcFeeOption,
@@ -771,6 +796,7 @@ function StudentRegistrationContent() {
   const currentPlan = coursePaymentPlans[safePaidFormData.course];
   const researchAssistanceBaseFee =
     selectedResearchAssistanceFee?.amount ?? 2995;
+  const vidwanBaseFee = selectedVidwanFee?.totalAmount ?? 11995;
   const upgdcBaseFee = selectedUPGDCFee?.totalAmount ?? 19995;
   const gicBaseFee = selectedGICFee?.totalAmount ?? 9995;
   const ltGradeBaseFee = selectedLTGradeFee?.totalAmount ?? 9995;
@@ -778,19 +804,21 @@ function StudentRegistrationContent() {
     selectedCommunicationSkillsFee?.totalAmount ?? 3995;
   const interviewPrepBaseFee = selectedInterviewPrepFee?.totalAmount ?? 7495;
   const baseCourseFee =
-    (isResearchAssistanceCourse
-      ? researchAssistanceBaseFee
-      : isUPGDCCourse
-        ? upgdcBaseFee
-        : isGICCourse
-          ? gicBaseFee
-          : isLTGradeCourse
-            ? ltGradeBaseFee
-            : isCommunicationSkillsCourse
-              ? communicationSkillsBaseFee
-              : isInterviewPrepCourse
-                ? interviewPrepBaseFee
-                : currentPlan?.fullAmount) ??
+    (isVidwanCourse
+      ? vidwanBaseFee
+      : isResearchAssistanceCourse
+        ? researchAssistanceBaseFee
+        : isUPGDCCourse
+          ? upgdcBaseFee
+          : isGICCourse
+            ? gicBaseFee
+            : isLTGradeCourse
+              ? ltGradeBaseFee
+              : isCommunicationSkillsCourse
+                ? communicationSkillsBaseFee
+                : isInterviewPrepCourse
+                  ? interviewPrepBaseFee
+                  : currentPlan?.fullAmount) ??
     paidRegistrationCourseFees[safePaidFormData.course] ??
     defaultPaidRegistrationCourseFee;
   const hasPublishedFee = baseCourseFee > 0;
@@ -811,13 +839,15 @@ function StudentRegistrationContent() {
   const totalDiscount = pearlianDiscount;
   const booksFee = additionalAccessDiscount;
   const activeInstalments =
-    isUPGDCCourse && selectedUPGDCFee?.tenure === "instalment"
-      ? selectedUPGDCFee.instalments
-      : isGICCourse && selectedGICFee?.tenure === "instalment"
-        ? selectedGICFee.instalments
-        : isLTGradeCourse && selectedLTGradeFee?.tenure === "instalment"
-          ? selectedLTGradeFee.instalments
-          : currentPlan?.instalments;
+    isVidwanCourse
+      ? selectedVidwanFee?.instalments
+      : isUPGDCCourse && selectedUPGDCFee?.tenure === "instalment"
+        ? selectedUPGDCFee.instalments
+        : isGICCourse && selectedGICFee?.tenure === "instalment"
+          ? selectedGICFee.instalments
+          : isLTGradeCourse && selectedLTGradeFee?.tenure === "instalment"
+            ? selectedLTGradeFee.instalments
+            : currentPlan?.instalments;
   const firstInstalmentAmount =
     activeInstalments?.[safePaidFormData.selectedInstalmentIndex ?? 0]
       ?.amount ??
@@ -905,11 +935,20 @@ function StudentRegistrationContent() {
                 ? parsedDraft.researchAssistanceFeeType
                 : null,
             );
+          const normalizedVidwanFeeOption = isVidwanPackageId(
+            typeof parsedDraft.vidwanFeeOption === "string"
+              ? parsedDraft.vidwanFeeOption
+              : null,
+          )
+            ? parsedDraft.vidwanFeeOption
+            : null;
           setPaidFormData((current) => ({
             ...current,
             ...parsedDraft,
             researchAssistanceFeeType:
               normalizedResearchFeeType ?? current.researchAssistanceFeeType,
+            vidwanFeeOption:
+              normalizedVidwanFeeOption ?? current.vidwanFeeOption,
             // Never restore passwords from storage.
             password: "",
           }));
@@ -932,6 +971,7 @@ function StudentRegistrationContent() {
     const researchAssistanceFeeTypeParam = searchParams.get(
       "researchAssistanceFeeType",
     );
+    const vidwanFeeOptionParam = searchParams.get("vidwanFeeOption");
     const upgdcFeeOptionParam = searchParams.get("upgdcFeeOption");
     const gicFeeOptionParam = searchParams.get("gicFeeOption");
     const ltGradeFeeOptionParam = searchParams.get("ltGradeFeeOption");
@@ -1000,6 +1040,21 @@ function StudentRegistrationContent() {
     }
 
     if (courseParam && isValidStudentRegistrationCourse(courseParam)) {
+      const hasVidwanPackageFromCoursePage =
+        courseParam === "Vidwan Batch" &&
+        isVidwanPackageId(vidwanFeeOptionParam);
+      const resolvedVidwanFeeOption: VidwanPackageId =
+        hasVidwanPackageFromCoursePage && isVidwanPackageId(vidwanFeeOptionParam)
+          ? vidwanFeeOptionParam
+          : "foundation";
+      const resolvedVidwanPackage = vidwanPackages.find(
+        (option) => option.id === resolvedVidwanFeeOption,
+      );
+      const hasVidwanPlanSelectionFromCoursePage =
+        hasVidwanPackageFromCoursePage &&
+        (paymentParam === "full" ||
+          (paymentParam === "instalment" &&
+            !!resolvedVidwanPackage?.instalments));
       const hasUPGDCSelectionFromCoursePage =
         courseParam === "UP GDC" && isUPGDCFeeOptionId(upgdcFeeOptionParam);
       const normalizedResearchAssistanceFeeType =
@@ -1065,39 +1120,11 @@ function StudentRegistrationContent() {
         "full";
 
       const hasInstalmentSelectionFromCoursePage =
+        courseParam !== "Vidwan Batch" &&
         paymentParam === "instalment" &&
         !!coursePaymentPlans[courseParam as keyof typeof coursePaymentPlans]
           ?.instalments;
-
-      setPaidFormData((current) => ({
-        ...current,
-        course: courseParam,
-        researchAssistanceFeeType: resolvedResearchAssistanceFeeType,
-        upgdcFeeOption: resolvedUPGDCOption,
-        gicFeeOption: resolvedGICOption,
-        ltGradeFeeOption: resolvedLTGradeOption,
-        communicationSkillsFeeOption: resolvedCommunicationSkillsOption,
-        interviewPrepFeeOption: resolvedInterviewPrepOption,
-        paymentTenure: hasUPGDCSelectionFromCoursePage
-          ? resolvedUPGDCTenure
-          : hasResearchAssistanceSelectionFromCoursePage
-            ? "full"
-            : hasGICSelectionFromCoursePage
-              ? resolvedGICTenure
-              : hasLTGradeSelectionFromCoursePage
-                ? resolvedLTGradeTenure
-                : hasCommunicationSkillsSelectionFromCoursePage
-                  ? resolvedCommunicationSkillsTenure
-                  : hasInterviewPrepSelectionFromCoursePage
-                    ? resolvedInterviewPrepTenure
-                    : hasInstalmentSelectionFromCoursePage
-                      ? "instalment"
-                      : null,
-      }));
-
-      // Auto-open fee plan modal when arriving from course pages, except when
-      // a specific fee option or instalment plan is already determined.
-      setModalPlanChoice(
+      const coursePagePaymentTenure: "full" | "instalment" | null =
         hasUPGDCSelectionFromCoursePage
           ? resolvedUPGDCTenure
           : hasResearchAssistanceSelectionFromCoursePage
@@ -1110,16 +1137,37 @@ function StudentRegistrationContent() {
                   ? resolvedCommunicationSkillsTenure
                   : hasInterviewPrepSelectionFromCoursePage
                     ? resolvedInterviewPrepTenure
-                    : hasInstalmentSelectionFromCoursePage
-                      ? "instalment"
-                      : "full",
-      );
+                    : hasVidwanPlanSelectionFromCoursePage
+                      ? (paymentParam as "full" | "instalment")
+                      : hasInstalmentSelectionFromCoursePage
+                        ? "instalment"
+                        : null;
+
+      setPaidFormData((current) => ({
+        ...current,
+        course: courseParam,
+        researchAssistanceFeeType: resolvedResearchAssistanceFeeType,
+        vidwanFeeOption: resolvedVidwanFeeOption,
+        upgdcFeeOption: resolvedUPGDCOption,
+        gicFeeOption: resolvedGICOption,
+        ltGradeFeeOption: resolvedLTGradeOption,
+        communicationSkillsFeeOption: resolvedCommunicationSkillsOption,
+        interviewPrepFeeOption: resolvedInterviewPrepOption,
+        paymentTenure: coursePagePaymentTenure,
+        selectedInstalmentIndex:
+          courseParam === "Vidwan Batch" ? 0 : current.selectedInstalmentIndex,
+      }));
+
+      // Auto-open fee plan modal when arriving from course pages, except when
+      // a specific fee option or instalment plan is already determined.
+      setModalPlanChoice(coursePagePaymentTenure ?? "full");
       setModalResearchFeeChoice(resolvedResearchAssistanceFeeType);
       setModalUPGDCFeeChoice(resolvedUPGDCOption);
       setModalGICFeeChoice(resolvedGICOption);
       setModalLTGradeFeeChoice(resolvedLTGradeOption);
       setModalCommunicationSkillsFeeChoice(resolvedCommunicationSkillsOption);
       setModalInterviewPrepFeeChoice(resolvedInterviewPrepOption);
+      setModalVidwanFeeChoice(resolvedVidwanFeeOption);
       setShowFeePlanModal(
         !hasUPGDCSelectionFromCoursePage &&
           !hasResearchAssistanceSelectionFromCoursePage &&
@@ -1127,6 +1175,7 @@ function StudentRegistrationContent() {
           !hasLTGradeSelectionFromCoursePage &&
           !hasCommunicationSkillsSelectionFromCoursePage &&
           !hasInterviewPrepSelectionFromCoursePage &&
+          !hasVidwanPlanSelectionFromCoursePage &&
           !hasInstalmentSelectionFromCoursePage,
       );
     }
@@ -1209,6 +1258,8 @@ function StudentRegistrationContent() {
         newCourse === "Research Assistance"
           ? "research-paper"
           : current.researchAssistanceFeeType,
+      vidwanFeeOption:
+        newCourse === "Vidwan Batch" ? "foundation" : current.vidwanFeeOption,
       upgdcFeeOption:
         newCourse === "UP GDC" ? "combined-full" : current.upgdcFeeOption,
       gicFeeOption: newCourse === "GIC" ? "prelims-only" : current.gicFeeOption,
@@ -1224,6 +1275,7 @@ function StudentRegistrationContent() {
       paymentTenure: null,
     }));
     setModalPlanChoice("full");
+    setModalVidwanFeeChoice("foundation");
     setModalUPGDCFeeChoice("combined-full");
     setModalGICFeeChoice("prelims-only");
     setModalLTGradeFeeChoice("prelims-full");
@@ -1290,19 +1342,21 @@ function StudentRegistrationContent() {
         email: safePaidFormData.email,
       };
 
-      const paymentDescription = isResearchAssistanceCourse
-        ? `Paid Enrolment - ${safePaidFormData.course} (${selectedResearchAssistanceFee?.title ?? "Selected Service"})`
-        : isUPGDCCourse
-          ? `Paid Enrolment - ${safePaidFormData.course} (${selectedUPGDCFee?.title ?? "Selected Plan"})`
-          : isGICCourse
-            ? `Paid Enrolment - ${safePaidFormData.course} (${selectedGICFee?.title ?? "Selected Plan"})`
-            : isLTGradeCourse
-              ? `Paid Enrolment - ${safePaidFormData.course} (${selectedLTGradeFee?.title ?? "Selected Plan"})`
-              : isCommunicationSkillsCourse
-                ? `Paid Enrolment - ${safePaidFormData.course} (${selectedCommunicationSkillsFee?.title ?? "Selected Level"})`
-                : isInterviewPrepCourse
-                  ? `Paid Enrolment - ${safePaidFormData.course} (${selectedInterviewPrepFee?.title ?? "Selected Plan"})`
-                  : `Paid Enrolment - ${safePaidFormData.course}`;
+      const paymentDescription = isVidwanCourse
+        ? `Paid Enrolment - ${safePaidFormData.course} (${selectedVidwanPaymentLabel})`
+        : isResearchAssistanceCourse
+          ? `Paid Enrolment - ${safePaidFormData.course} (${selectedResearchAssistanceFee?.title ?? "Selected Service"})`
+          : isUPGDCCourse
+            ? `Paid Enrolment - ${safePaidFormData.course} (${selectedUPGDCFee?.title ?? "Selected Plan"})`
+            : isGICCourse
+              ? `Paid Enrolment - ${safePaidFormData.course} (${selectedGICFee?.title ?? "Selected Plan"})`
+              : isLTGradeCourse
+                ? `Paid Enrolment - ${safePaidFormData.course} (${selectedLTGradeFee?.title ?? "Selected Plan"})`
+                : isCommunicationSkillsCourse
+                  ? `Paid Enrolment - ${safePaidFormData.course} (${selectedCommunicationSkillsFee?.title ?? "Selected Level"})`
+                  : isInterviewPrepCourse
+                    ? `Paid Enrolment - ${safePaidFormData.course} (${selectedInterviewPrepFee?.title ?? "Selected Plan"})`
+                    : `Paid Enrolment - ${safePaidFormData.course}`;
 
       let orderData: RazorpayOrderResponse | null = null;
       let payment:
@@ -1426,6 +1480,9 @@ function StudentRegistrationContent() {
             : undefined,
           researchAssistanceFeeLabel: isResearchAssistanceCourse
             ? selectedResearchAssistanceFee?.title
+            : undefined,
+          vidwanFeeLabel: isVidwanCourse
+            ? selectedVidwanPaymentLabel
             : undefined,
           upgdcFeeOption: isUPGDCCourse
             ? safePaidFormData.upgdcFeeOption
@@ -1838,6 +1895,7 @@ function StudentRegistrationContent() {
                     setModalResearchFeeChoice(
                       safePaidFormData.researchAssistanceFeeType,
                     );
+                    setModalVidwanFeeChoice(safePaidFormData.vidwanFeeOption);
                     setShowFeePlanModal(true);
                   }}
                   className="rounded-lg border border-violet-300 bg-white px-3 py-1.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-100"
@@ -1863,15 +1921,25 @@ function StudentRegistrationContent() {
               ) : safePaidFormData.paymentTenure === "full" ? (
                 <>
                   <p className="mt-2 text-sm text-violet-700/80">
-                    {isResearchAssistanceCourse
-                      ? "Selected fee type from Research Assistance course page."
-                      : isUPGDCCourse
-                        ? "Selected UP GDC plan from course page."
-                        : isCommunicationSkillsCourse
-                          ? "Selected communication skills level from course page."
-                          : "Full payment selected · Discounts eligible."}
+                    {isVidwanCourse
+                      ? "Selected package from the Vidwan Batch course page."
+                      : isResearchAssistanceCourse
+                        ? "Selected fee type from Research Assistance course page."
+                        : isUPGDCCourse
+                          ? "Selected UP GDC plan from course page."
+                          : isCommunicationSkillsCourse
+                            ? "Selected communication skills level from course page."
+                            : "Full payment selected · Discounts eligible."}
                   </p>
                   <div className="mt-4 grid gap-3 text-sm text-slate-700">
+                    {isVidwanCourse && (
+                      <div className="flex items-center justify-between">
+                        <span>Selected Package</span>
+                        <span className="font-semibold text-violet-700">
+                          {selectedVidwanFee?.title}
+                        </span>
+                      </div>
+                    )}
                     {isResearchAssistanceCourse && (
                       <div className="flex items-center justify-between">
                         <span>Selected Service</span>
@@ -2002,6 +2070,14 @@ function StudentRegistrationContent() {
                     Instalment plan selected · Pay the 1st instalment now for
                     instant access.
                   </p>
+                  {isVidwanCourse && (
+                    <div className="mt-3 flex items-center justify-between text-sm text-slate-700">
+                      <span>Selected Package</span>
+                      <span className="font-semibold text-violet-700">
+                        {selectedVidwanFee?.title}
+                      </span>
+                    </div>
+                  )}
                   <div className="mt-4 space-y-2 text-sm">
                     {activeInstalments?.map((inst, idx) => (
                       <div
@@ -2245,7 +2321,7 @@ function StudentRegistrationContent() {
                   className={inputClassName}
                 >
                   <option value="">Select one</option>
-                  {studentRegistrationCourses.map((course) => (
+                  {freeRegistrationCourses.map((course) => (
                     <option key={course} value={course}>
                       {course}
                     </option>
@@ -2370,12 +2446,56 @@ function StudentRegistrationContent() {
                   <span className="font-semibold text-violet-700">
                     {safePaidFormData.course}
                   </span>
-                  {hasPublishedFee
-                    ? ` · Full Fee: Rs. ${baseCourseFee}`
-                    : " · Fee shared by admissions support"}
+                  {isVidwanCourse && selectedVidwanPaymentOption
+                    ? ` · ${selectedVidwanPaymentOption.paymentLabel}: Rs. ${selectedVidwanPaymentOption.amount}`
+                    : hasPublishedFee
+                      ? ` · Full Fee: Rs. ${baseCourseFee}`
+                      : " · Fee shared by admissions support"}
                 </p>
 
-                {isResearchAssistanceCourse ? (
+                {isVidwanCourse ? (
+                  <div className="space-y-3">
+                    <p className="font-semibold text-slate-800">
+                      Choose a payment option
+                    </p>
+                    {vidwanPaymentOptions.map((option) => {
+                      const isSelected =
+                        selectedVidwanPaymentOption?.id === option.id;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          onClick={() => {
+                            setModalVidwanFeeChoice(option.packageId);
+                            setModalPlanChoice(option.paymentTenure);
+                            setModalInstalmentIndex(0);
+                          }}
+                          className={`w-full rounded-xl border-2 p-4 text-left transition ${
+                            isSelected
+                              ? "border-violet-600 bg-violet-50"
+                              : "border-slate-200 bg-white hover:border-violet-300"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-3">
+                            <div>
+                              <p className="font-semibold text-slate-900">
+                                {option.packageTitle} · {option.paymentLabel}
+                              </p>
+                              <p className="mt-1 text-sm text-slate-500">
+                                {option.paymentTenure === "full"
+                                  ? "One-time payment"
+                                  : `2 instalments: Rs. ${option.instalmentAmounts?.join(" + Rs. ")}`}
+                              </p>
+                            </div>
+                            <span className="text-lg font-bold text-violet-700">
+                              Rs. {option.amount}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : isResearchAssistanceCourse ? (
                   <div className="space-y-3">
                     {researchAssistanceFeeOptions.map((option) => (
                       <button
@@ -2802,8 +2922,8 @@ function StudentRegistrationContent() {
                     </button>
 
                     {/* Individual Instalment Options – one card per instalment */}
-                    {currentPlan?.instalments &&
-                      currentPlan.instalments.map((inst, idx) => (
+                    {activeInstalments &&
+                      activeInstalments.map((inst, idx) => (
                         <button
                           key={idx}
                           type="button"
@@ -2857,7 +2977,28 @@ function StudentRegistrationContent() {
                 <button
                   type="button"
                   onClick={() => {
-                    if (isResearchAssistanceCourse) {
+                    if (isVidwanCourse) {
+                      const selectedOption = vidwanPackages.find(
+                        (option) => option.id === modalVidwanFeeChoice,
+                      );
+                      updatePaidField(
+                        "vidwanFeeOption",
+                        modalVidwanFeeChoice,
+                      );
+                      updatePaidField(
+                        "paymentTenure",
+                        selectedOption?.instalments
+                          ? modalPlanChoice
+                          : "full",
+                      );
+                      updatePaidField(
+                        "selectedInstalmentIndex",
+                        selectedOption?.instalments &&
+                          modalPlanChoice === "instalment"
+                          ? modalInstalmentIndex
+                          : 0,
+                      );
+                    } else if (isResearchAssistanceCourse) {
                       updatePaidField(
                         "researchAssistanceFeeType",
                         modalResearchFeeChoice,
@@ -2933,44 +3074,54 @@ function StudentRegistrationContent() {
                   className="mt-5 w-full rounded-xl bg-violet-600 py-3.5 text-base font-semibold text-white transition hover:bg-violet-700"
                 >
                   Confirm —{" "}
-                  {isResearchAssistanceCourse
-                    ? "Selected Research Assistance Service"
-                    : isUPGDCCourse
-                      ? `Selected - ${
-                          upgdcFeeOptions.find(
-                            (option) => option.id === modalUPGDCFeeChoice,
-                          )?.title ?? "UP GDC Plan"
-                        }`
-                      : isGICCourse
+                  {isVidwanCourse
+                    ? `Selected - ${
+                        selectedVidwanPaymentOption?.packageTitle ??
+                        "Vidwan Package"
+                      } · ${
+                        selectedVidwanPaymentOption?.paymentLabel ??
+                        "Payment Option"
+                      }`
+                    : isResearchAssistanceCourse
+                      ? "Selected Research Assistance Service"
+                      : isUPGDCCourse
                         ? `Selected - ${
-                            gicFeeOptions.find(
-                              (option) => option.id === modalGICFeeChoice,
-                            )?.title ?? "GIC Plan"
+                            upgdcFeeOptions.find(
+                              (option) => option.id === modalUPGDCFeeChoice,
+                            )?.title ?? "UP GDC Plan"
                           }`
-                        : isLTGradeCourse
+                        : isGICCourse
                           ? `Selected - ${
-                              ltGradeFeeOptions.find(
-                                (option) => option.id === modalLTGradeFeeChoice,
-                              )?.title ?? "LT Grade Plan"
+                              gicFeeOptions.find(
+                                (option) => option.id === modalGICFeeChoice,
+                              )?.title ?? "GIC Plan"
                             }`
-                          : isCommunicationSkillsCourse
+                          : isLTGradeCourse
                             ? `Selected - ${
-                                communicationSkillsFeeOptions.find(
+                                ltGradeFeeOptions.find(
                                   (option) =>
-                                    option.id ===
-                                    modalCommunicationSkillsFeeChoice,
-                                )?.title ?? "Communication Skills Level"
+                                    option.id === modalLTGradeFeeChoice,
+                                )?.title ?? "LT Grade Plan"
                               }`
-                            : isInterviewPrepCourse
+                            : isCommunicationSkillsCourse
                               ? `Selected - ${
-                                  interviewPrepFeeOptionsForCourse.find(
+                                  communicationSkillsFeeOptions.find(
                                     (option) =>
-                                      option.id === modalInterviewPrepFeeChoice,
-                                  )?.title ?? "Interview Plan"
+                                      option.id ===
+                                      modalCommunicationSkillsFeeChoice,
+                                  )?.title ?? "Communication Skills Level"
                                 }`
-                              : modalPlanChoice === "full"
-                                ? "Full Payment"
-                                : "Instalment Plan"}
+                              : isInterviewPrepCourse
+                                ? `Selected - ${
+                                    interviewPrepFeeOptionsForCourse.find(
+                                      (option) =>
+                                        option.id ===
+                                        modalInterviewPrepFeeChoice,
+                                    )?.title ?? "Interview Plan"
+                                  }`
+                                : modalPlanChoice === "full"
+                                  ? "Full Payment"
+                                  : "Instalment Plan"}
                 </button>
               </div>
             </div>

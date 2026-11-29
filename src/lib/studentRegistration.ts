@@ -2,6 +2,7 @@ export const studentRegistrationCourses = [
   "MPPSC",
   "UPHESC",
   "UP GDC",
+  "Vidwan Batch",
   "NET Paper 1",
   "NET Paper 2 (English)",
   "GIC",
@@ -19,6 +20,9 @@ export const studentRegistrationCourses = [
 export type StudentRegistrationCourse =
   (typeof studentRegistrationCourses)[number];
 
+export const freeRegistrationCourses: StudentRegistrationCourse[] =
+  studentRegistrationCourses.filter((course) => course !== "Vidwan Batch");
+
 export type StudentRegistrationPayload = {
   fullName: string;
   qualification: string;
@@ -35,6 +39,7 @@ export const paidRegistrationCourseFees: Partial<
   MPPSC: 8999,
   UPHESC: 14995,
   "UP GDC": 13995,
+  "Vidwan Batch": 11995,
   "NET Paper 1": 8995,
   "NET Paper 2 (English)": 15495,
   GIC: 9995,
@@ -61,6 +66,100 @@ export type CoursePaymentPlan = {
   fullAmount: number;
   instalments?: PaymentInstalment[];
 };
+
+export type VidwanPackageId = "foundation" | "target" | "abhyas";
+
+export type VidwanPackage = {
+  id: VidwanPackageId;
+  title: string;
+  totalAmount: number;
+  instalments?: PaymentInstalment[];
+};
+
+export const vidwanPackages: readonly VidwanPackage[] = [
+  {
+    id: "foundation",
+    title: "Vidwan Foundation",
+    totalAmount: 11995,
+    instalments: [
+      {
+        label: "1st Instalment",
+        amount: 6495,
+        note: "Pay now · Instant access",
+      },
+      {
+        label: "2nd Instalment",
+        amount: 6495,
+        note: "Due 30 days after enrolment",
+      },
+    ],
+  },
+  {
+    id: "target",
+    title: "Vidwan Target",
+    totalAmount: 8995,
+    instalments: [
+      {
+        label: "1st Instalment",
+        amount: 4995,
+        note: "Pay now · Instant access",
+      },
+      {
+        label: "2nd Instalment",
+        amount: 4995,
+        note: "Due 30 days after enrolment",
+      },
+    ],
+  },
+  {
+    id: "abhyas",
+    title: "Vidwan Abhyas",
+    totalAmount: 4495,
+  },
+];
+
+export type VidwanPaymentOption = {
+  id: string;
+  packageId: VidwanPackageId;
+  packageTitle: string;
+  paymentTenure: "full" | "instalment";
+  paymentLabel: "Full Payment" | "1st Instalment";
+  amount: number;
+  instalmentAmounts?: number[];
+};
+
+export const vidwanPaymentOptions: readonly VidwanPaymentOption[] =
+  vidwanPackages.flatMap((pkg): VidwanPaymentOption[] => [
+    {
+      id: `${pkg.id}-full`,
+      packageId: pkg.id,
+      packageTitle: pkg.title,
+      paymentTenure: "full",
+      paymentLabel: "Full Payment",
+      amount: pkg.totalAmount,
+    },
+    ...(pkg.instalments
+      ? [
+          {
+            id: `${pkg.id}-instalment`,
+            packageId: pkg.id,
+            packageTitle: pkg.title,
+            paymentTenure: "instalment" as const,
+            paymentLabel: "1st Instalment" as const,
+            amount: pkg.instalments[0].amount,
+            instalmentAmounts: pkg.instalments.map(
+              (instalment) => instalment.amount,
+            ),
+          },
+        ]
+      : []),
+  ]);
+
+export function isVidwanPackageId(
+  value: string | null,
+): value is VidwanPackageId {
+  return value !== null && vidwanPackages.some((option) => option.id === value);
+}
 
 export const coursePaymentPlans: Record<
   StudentRegistrationCourse,
@@ -120,6 +219,9 @@ export const coursePaymentPlans: Record<
         note: "Due 60 days after enrolment",
       },
     ],
+  },
+  "Vidwan Batch": {
+    fullAmount: 11995,
   },
   "NET Paper 1": {
     fullAmount: 8995,

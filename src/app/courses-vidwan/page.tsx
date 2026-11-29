@@ -2,6 +2,7 @@
 
 import { ImageWithFallback } from "@/components/figma/ImageWithFallback";
 import Image from "next/image";
+import Link from "next/link";
 import {
   Video,
   FileText,
@@ -17,6 +18,10 @@ import {
 import { CoursePageHeader } from "@/components/CoursePageHeader";
 import { CoursePageFooter } from "@/components/CoursePageFooter";
 import { OnlineCourseHighlights } from "@/components/OnlineCourseHighlights";
+import {
+  vidwanPackages,
+  vidwanPaymentOptions,
+} from "@/lib/studentRegistration";
 
 const WHATSAPP_BASE = "https://wa.me/919994990639";
 
@@ -144,15 +149,9 @@ function HeroSection() {
 }
 
 function PricingSection() {
-  const packages = [
-    {
-      name: "Vidwan Foundation",
+  const packageDetails = {
+    foundation: {
       tagline: "Full guided preparation with live teaching",
-      price: "₹11,995",
-      paymentLines: [
-        "One-Time Payment: ₹11,995",
-        "Two Installments: ₹6,495 + ₹6,495",
-      ],
       features: [
         "Live Classes (Mon–Sat)",
         "Recorded Classes",
@@ -163,14 +162,8 @@ function PricingSection() {
       ],
       popular: true,
     },
-    {
-      name: "Vidwan Target",
+    target: {
       tagline: "Study material + complete test series",
-      price: "₹8,995",
-      paymentLines: [
-        "One-Time Payment: ₹8,995",
-        "Two Installments: ₹4,995 + ₹4,995",
-      ],
       features: [
         "Readable PDF Study Materials",
         "12 Unit-Wise Mock Tests",
@@ -178,15 +171,29 @@ function PricingSection() {
       ],
       popular: false,
     },
-    {
-      name: "Vidwan Abhyas",
+    abhyas: {
       tagline: "Test series for focused practice",
-      price: "₹4,495",
-      paymentLines: ["One-Time Payment: ₹4,495"],
       features: ["12 Unit-Wise Mock Tests", "20 Full-Length Mock Tests"],
       popular: false,
     },
-  ];
+  };
+  const formatFee = (amount: number) =>
+    `₹${amount.toLocaleString("en-IN")}`;
+  const packages = vidwanPaymentOptions.map((option) => ({
+    ...option,
+    ...packageDetails[option.packageId],
+    title: option.packageTitle,
+    popular:
+      option.packageId === "foundation" &&
+      option.paymentTenure === "full",
+    price: formatFee(option.amount),
+    paymentDetails:
+      option.paymentTenure === "full"
+        ? `One-time payment: ${formatFee(option.amount)}`
+        : `2 instalments: ${option.instalmentAmounts
+            ?.map(formatFee)
+            .join(" + ")}`,
+  }));
 
   const comparisonRows: {
     label: string;
@@ -209,7 +216,7 @@ function PricingSection() {
             CHOOSE YOUR PLAN
           </p>
           <h2 className="text-3xl sm:text-4xl font-bold text-teal-800 mb-4">
-            Three Packages. One Goal — Selection.
+            Five Payment Options. One Goal — Selection.
           </h2>
           <div className="w-24 h-1 bg-gradient-to-r from-yellow-500 to-yellow-600 mx-auto"></div>
           <p className="text-gray-600 mt-4">
@@ -217,10 +224,10 @@ function PricingSection() {
           </p>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto mb-16">
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-7xl mx-auto mb-16">
           {packages.map((pkg) => (
             <div
-              key={pkg.name}
+              key={pkg.id}
               className={`relative bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 p-8 flex flex-col ${
                 pkg.popular ? "ring-4 ring-yellow-400 md:scale-105" : ""
               }`}
@@ -235,18 +242,14 @@ function PricingSection() {
 
               <div className="text-center mb-6">
                 <h3 className="text-2xl font-bold text-teal-800 mb-2">
-                  {pkg.name}
+                  {pkg.title}
                 </h3>
                 <p className="text-gray-600 text-sm mb-4">{pkg.tagline}</p>
-                <p className="text-sm text-gray-500">Total Fee</p>
+                <p className="text-sm text-gray-500">{pkg.paymentLabel}</p>
                 <div className="text-4xl font-bold text-teal-800 mb-2">
                   {pkg.price}
                 </div>
-                {pkg.paymentLines.map((line) => (
-                  <p key={line} className="text-gray-600 text-sm">
-                    {line}
-                  </p>
-                ))}
+                <p className="text-gray-600 text-sm">{pkg.paymentDetails}</p>
               </div>
 
               <ul className="space-y-3 mb-8">
@@ -260,10 +263,8 @@ function PricingSection() {
                 ))}
               </ul>
 
-              <a
-                href={buildWhatsAppLink(pkg.name)}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                href={`/student-registration?mode=paid&course=${encodeURIComponent("Vidwan Batch")}&vidwanFeeOption=${pkg.packageId}&payment=${pkg.paymentTenure}`}
                 className={`mt-auto block w-full py-4 rounded-lg font-bold text-lg text-center transition-all duration-300 ${
                   pkg.popular
                     ? "bg-gradient-to-r from-yellow-500 to-yellow-600 text-teal-900 hover:shadow-xl hover:scale-105"
@@ -272,7 +273,7 @@ function PricingSection() {
                 style={{ color: "#ffffff" }}
               >
                 Enroll Now
-              </a>
+              </Link>
             </div>
           ))}
         </div>
@@ -307,9 +308,11 @@ function PricingSection() {
               ))}
               <tr className="bg-teal-50 font-bold text-teal-800">
                 <td className="px-6 py-4">Total Fee</td>
-                <td className="px-6 py-4 text-center">₹11,995</td>
-                <td className="px-6 py-4 text-center">₹8,995</td>
-                <td className="px-6 py-4 text-center">₹4,495</td>
+                {vidwanPackages.map((pkg) => (
+                  <td key={pkg.id} className="px-6 py-4 text-center">
+                    ₹{pkg.totalAmount.toLocaleString("en-IN")}
+                  </td>
+                ))}
               </tr>
             </tbody>
           </table>
