@@ -112,6 +112,17 @@ their registration and payment details. Admin notifications include:
 
 ## Troubleshooting
 
+**Issue**: "Unable to validate username right now. Please try again."
+
+- Inspect the request to `/api/student-registration?username=...` in the
+  browser Network panel. It should return JSON, not an HTML page.
+- If the local development server returns a 404 HTML page despite the route
+  existing, stop that project's development server and restart `npm run dev`,
+  then refresh the registration page and retry.
+- For a 500 JSON response, check the server's username availability error log,
+  the Supabase service-role configuration, and the username migrations for
+  `profiles` and `student_registrations`. Do not bypass duplicate-username checks.
+
 **Issue**: "Registration could not be stored. Please try again."
 
 - Check: Supabase environment variables (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`)

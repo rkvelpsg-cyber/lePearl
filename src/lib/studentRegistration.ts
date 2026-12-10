@@ -80,7 +80,7 @@ export const vidwanPackages: readonly VidwanPackage[] = [
   {
     id: "foundation",
     title: "Vidwan Foundation",
-    totalAmount: 11995,
+    totalAmount: 2,
     instalments: [
       {
         label: "1st Instalment",

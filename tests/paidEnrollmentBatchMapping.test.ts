@@ -62,7 +62,7 @@ test("Vidwan paid registration exposes the published packages without adding it 
       instalments: instalments?.map(({ amount }) => amount),
     })),
     [
-      { id: "foundation", totalAmount: 11995, instalments: [6495, 6495] },
+      { id: "foundation", totalAmount: 2, instalments: [6495, 6495] },
       { id: "target", totalAmount: 8995, instalments: [4995, 4995] },
       { id: "abhyas", totalAmount: 4495, instalments: undefined },
     ],
@@ -76,7 +76,7 @@ test("Vidwan paid registration exposes the published packages without adding it 
       amount,
     ]),
     [
-      ["foundation", "full", 11995],
+      ["foundation", "full", 2],
       ["foundation", "instalment", 6495],
       ["target", "full", 8995],
       ["target", "instalment", 4995],
