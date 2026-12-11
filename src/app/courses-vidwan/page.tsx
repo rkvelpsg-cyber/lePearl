@@ -636,13 +636,13 @@ export default function VidwanBatchPage() {
     <div className="min-h-screen bg-white">
       <Header />
       <HeroSection />
-      <PricingSection />
       <WhyVidwanSection />
       <WeeklyRhythmSection />
       <MentorSection />
       <AdmissionsSection />
       <FAQSection />
       <OnlineCourseHighlights />
+      <PricingSection />
       <CoursePageFooter />
     </div>
   );

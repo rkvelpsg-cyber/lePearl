@@ -116,9 +116,10 @@ their registration and payment details. Admin notifications include:
 
 - Inspect the request to `/api/student-registration?username=...` in the
   browser Network panel. It should return JSON, not an HTML page.
-- If the local development server returns a 404 HTML page despite the route
-  existing, stop that project's development server and restart `npm run dev`,
-  then refresh the registration page and retry.
+- Run the local site with `npm run dev`, which uses Webpack: the Turbopack
+  development server has returned 404 HTML pages for registration API routes.
+- If an existing development server was started before this configuration
+  change, restart it, then refresh the registration page and retry.
 - For a 500 JSON response, check the server's username availability error log,
   the Supabase service-role configuration, and the username migrations for
   `profiles` and `student_registrations`. Do not bypass duplicate-username checks.
